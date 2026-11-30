@@ -462,26 +462,23 @@ function moScan() {
 }
 
 function khoiDongScanner() {
-  // Dừng scanner cũ nếu còn
   dungScanner();
 
-  _scanner = new Html5QrcodeScanner(
-    'qr-reader',
-    {
-      fps:                        10,
-      qrbox:                      { width: 230, height: 230 },
-      aspectRatio:                1.0,
-      showZoomSliderIfSupported:  true,
-      rememberLastUsedCamera:     true,
-    },
-    /* verbose= */ false
-  );
-  _scanner.render(onScanOK, function(){/* bỏ qua lỗi không tìm thấy QR */});
+  // Dùng Html5Qrcode trực tiếp để ép camera sau (environment)
+  _scanner = new Html5Qrcode('qr-reader');
+  _scanner.start(
+    { facingMode: 'environment' },   // ← camera sau
+    { fps: 10, qrbox: { width: 230, height: 230 } },
+    onScanOK,
+    function() {}   // bỏ qua lỗi không tìm thấy QR
+  ).catch(function(err) {
+    toast('Không mở được camera: ' + err);
+  });
 }
 
 function dungScanner() {
   if (_scanner) {
-    _scanner.clear().catch(function(){});
+    _scanner.stop().catch(function(){});
     _scanner = null;
   }
 }
