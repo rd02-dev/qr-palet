@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Đổi vị trí palet — Vising Pack</title>
+<title>Kho — Quét QR — Vising Pack</title>
   <!-- html5-qrcode: quét QR bằng camera -->
   <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
@@ -189,7 +189,7 @@
 <div class="screen active" id="s-login">
   <div class="pin-wrap">
     <div class="pin-logo">📦</div>
-    <p class="pin-title">Đổi vị trí palet</p>
+<p class="pin-title">Kho — Quét QR</p>
     <p class="pin-sub">Nhập mã số 4 chữ số của bạn</p>
 
     <div class="pin-row" id="pinRow">
@@ -212,7 +212,7 @@
     <span class="badge-icon">👤</span>
     <div>
       <div class="badge-name" id="badgeName"></div>
-      <div class="badge-role">Nhân viên kho</div>
+      <div class="badge-role">Nhân viên</div>
     </div>
     <div class="badge-out" onclick="dangXuat()">Đăng xuất</div>
   </div>
@@ -220,8 +220,8 @@
   <!-- Vùng scan QR -->
   <div class="scan-box">
     <div class="scan-hdr">
-      <div class="scan-hdr-title">📷 Quét mã QR palet</div>
-      <div class="scan-hdr-sub">Hướng camera vào nhãn QR trên palet</div>
+      <div class="scan-hdr-title">📷 Quét mã QR</div>
+      <div class="scan-hdr-sub">Hướng camera vào mã QR</div>
     </div>
     <div id="qr-reader"></div>
 
@@ -489,9 +489,11 @@ function onScanOK(text) {
 }
 
 /**
- * Nhận text (URL hoặc rowkey thẳng), tách lấy rowkey rồi chuyển màn hình.
- * Nếu text là URL có ?rowkey=... → lấy param đó.
- * Nếu không phải URL → dùng nguyên text làm rowkey.
+ * Nhận text từ QR scanner hoặc nhập thủ công.
+ * Nếu là URL GAS → phân loại theo param:
+ *   ?rowkey=... → đổi vị trí palet
+ *   ?xuat=...   → xuất kho (TODO: làm sau)
+ * Nếu không phải URL → xem như rowkey thẳng → đổi vị trí
  */
 function xuLyText(text) {
   if (!text || !text.trim()) {
@@ -499,25 +501,34 @@ function xuLyText(text) {
     return;
   }
   text = text.trim();
-  var rk = text;
 
-  // Thử parse URL để lấy ?rowkey=
+  // Thử parse URL để xác định loại tác vụ
   try {
-    var url = new URL(text);
-    var fromParam = url.searchParams.get('rowkey');
-    if (fromParam) rk = fromParam.trim();
-  } catch(_) {
-    // Không phải URL hợp lệ → dùng text nguyên là rowkey
-  }
+    var url    = new URL(text);
+    var params = url.searchParams;
 
-  if (!rk) {
-    toast('Không tìm thấy rowkey trong mã QR.');
+    // ?rowkey= → đổi vị trí palet
+    if (params.get('rowkey')) {
+      _rowkey = params.get('rowkey').trim();
+      dungScanner();
+      moPosition(_rowkey);
+      return;
+    }
+
+    // TODO: ?xuat= → xuất kho (thêm sau)
+    // if (params.get('xuat')) { ... return; }
+
+    // URL hợp lệ nhưng không có param quen
+    toast('Không nhận ra loại QR này.');
     return;
-  }
 
-  _rowkey = rk;
-  dungScanner();
-  moPosition(rk);
+  } catch(_) {
+    // Không phải URL → xem như rowkey nhập thủ công → đổi vị trí
+    if (!text) { toast('Rowkey trống.'); return; }
+    _rowkey = text;
+    dungScanner();
+    moPosition(_rowkey);
+  }
 }
 
 // ============================================================
