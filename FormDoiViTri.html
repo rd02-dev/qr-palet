@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Đổi vị trí palet — Vising Pack</title>
+  <!-- html5-qrcode: quét QR bằng camera -->
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    /* ============ TOKENS ============ */
+    :root {
+      color-scheme: light;
+      --page:    #EEF0F4;
+      --surface: #FFFFFF;
+      --sf2:     #F2F3F7;
+      --sf3:     #E8EAF0;
+      --ink:     #16151B;
+      --ink2:    #55536A;
+      --ink3:    #9A97AA;
+      --border:  rgba(22,21,27,.09);
+      --border2: rgba(22,21,27,.17);
+      --accent:  #1A5FCC;        /* Vising Pack blue */
+      --accent-s:rgba(26,95,204,.13);
+      --accent-k:#FFFFFF;
+      --ok:      #0E9B5A;
+      --ok-s:    rgba(14,155,90,.13);
+      --err:     #CC2B45;
+      --err-s:   rgba(204,43,69,.13);
+      --shadow:  rgba(22,21,27,.12);
+      --shadow2: rgba(22,21,27,.22);
+    }
+    @media(prefers-color-scheme:dark){:root{
+      color-scheme:dark;
+      --page:#07080D;--surface:#13141C;--sf2:#1A1B25;--sf3:#252632;
+      --ink:#F0EEE8;--ink2:rgba(240,238,232,.68);--ink3:rgba(240,238,232,.42);
+      --border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.16);
+      --accent:#6B9FFF;--accent-s:rgba(107,159,255,.15);--accent-k:#0B0C12;
+      --ok:#3DCFA0;--ok-s:rgba(61,207,160,.15);
+      --err:#FF7D8C;--err-s:rgba(255,125,140,.15);
+      --shadow:rgba(0,0,0,.4);--shadow2:rgba(0,0,0,.65);
+    }}
+
+    /* ============ BASE ============ */
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{
+      font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',sans-serif;
+      background:var(--page);color:var(--ink);min-height:100dvh;
+      -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+      word-break:keep-all;overflow-wrap:break-word;
+      padding:
+        env(safe-area-inset-top,0)
+        env(safe-area-inset-right,0)
+        env(safe-area-inset-bottom,0)
+        env(safe-area-inset-left,0);
+    }
+
+    /* ============ SCREENS ============ */
+    .screen{display:none;flex-direction:column;align-items:center;justify-content:center;
+      min-height:100dvh;padding:24px 16px;gap:16px}
+    .screen.active{display:flex}
+
+    /* ============ CARD ============ */
+    .card{background:var(--surface);border-radius:22px;padding:28px 24px;
+      width:100%;max-width:400px;box-shadow:0 4px 28px var(--shadow)}
+    .card-title{font-size:19px;font-weight:760;letter-spacing:-.03em;margin-bottom:4px}
+    .card-sub{font-size:13px;color:var(--ink3);margin-bottom:22px}
+
+    /* ============ BADGE người dùng ============ */
+    .badge{display:flex;align-items:center;gap:10px;background:var(--surface);
+      border-radius:14px;padding:11px 14px;width:100%;max-width:400px;
+      box-shadow:0 2px 12px var(--shadow)}
+    .badge-icon{font-size:20px}
+    .badge-name{font-size:14px;font-weight:700}
+    .badge-role{font-size:12px;color:var(--ink3)}
+    .badge-out{margin-left:auto;font-size:12px;font-weight:700;color:var(--accent);
+      cursor:pointer;padding:5px 10px;border-radius:9px;background:var(--accent-s)}
+
+    /* ============ PIN (4 chữ số) ============ */
+    .pin-wrap{display:flex;flex-direction:column;align-items:center;width:100%;max-width:360px}
+    .pin-logo{font-size:48px;margin-bottom:10px}
+    .pin-title{font-size:22px;font-weight:760;letter-spacing:-.03em;text-align:center;margin-bottom:4px}
+    .pin-sub{font-size:13px;color:var(--ink3);text-align:center;margin-bottom:28px}
+
+    .pin-row{position:relative;display:flex;gap:12px;justify-content:center}
+    .pin-cell{
+      width:62px;height:76px;border-radius:17px;background:var(--sf2);
+      border:1.5px solid var(--border2);display:grid;place-items:center;
+      font-size:30px;font-weight:760;font-variant-numeric:tabular-nums;overflow:hidden;
+      transition:border-color .25s,background .3s,color .3s,transform .4s cubic-bezier(.34,1.45,.64,1);
+    }
+    .pin-cell span{display:block;animation:pin-in .38s cubic-bezier(.34,1.45,.64,1)}
+    @keyframes pin-in{from{transform:translateY(65%);opacity:0}}
+    .pin-cell.cur{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-s)}
+    .pin-cell.cur::after{content:'';position:absolute;left:50%;top:17px;bottom:17px;
+      width:2px;margin-left:-1px;border-radius:1px;background:var(--accent);
+      animation:blink 1s steps(1) infinite}
+    .pin-cell.cur.has::after{display:none}
+    @keyframes blink{50%{opacity:0}}
+    .pin-cell.ok{border-color:var(--ok);background:var(--ok-s);color:var(--ok)}
+    .pin-cell.err{border-color:var(--err);background:var(--err-s);color:var(--err)}
+    .pin-shake{animation:shake .42s ease}
+    @keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+    .pin-real{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;
+      font-size:16px;caret-color:transparent;color:transparent;background:transparent;cursor:text}
+
+    .pin-msg{text-align:center;font-size:13.5px;font-weight:650;color:var(--ink3);
+      min-height:20px;margin-top:20px;transition:color .3s}
+    .pin-msg.ok{color:var(--ok)}
+    .pin-msg.err{color:var(--err)}
+
+    /* ============ SCAN ============ */
+    .scan-box{background:var(--surface);border-radius:22px;overflow:hidden;
+      width:100%;max-width:400px;box-shadow:0 4px 28px var(--shadow)}
+    .scan-hdr{padding:20px 20px 0}
+    .scan-hdr-title{font-size:17px;font-weight:760;letter-spacing:-.02em;margin-bottom:3px}
+    .scan-hdr-sub{font-size:13px;color:var(--ink3);margin-bottom:14px}
+
+    /* html5-qrcode overrides */
+    #qr-reader img{display:none!important}
+    #qr-reader__header_message{display:none!important}
+    #qr-reader__scan_region{background:#000!important}
+    #qr-reader__dashboard{padding:12px 16px 14px!important}
+    #qr-reader__dashboard_section_csr button,
+    #qr-reader__dashboard_section_swaplink{
+      background:var(--accent)!important;color:var(--accent-k)!important;
+      border:none!important;border-radius:10px!important;padding:8px 14px!important;
+      font-size:13px!important;font-weight:700!important;cursor:pointer!important}
+
+    .scan-manual{padding:12px 16px 18px;border-top:1px solid var(--border)}
+    .scan-manual-lbl{font-size:12px;color:var(--ink3);margin-bottom:7px}
+    .scan-row{display:flex;gap:8px}
+    .inp-sm{flex:1;border:1.5px solid var(--border2);border-radius:11px;
+      padding:10px 12px;font-size:13.5px;background:var(--sf2);color:var(--ink);outline:none}
+    .inp-sm:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-s)}
+    .btn-sm{border:none;border-radius:11px;padding:10px 14px;font-size:13.5px;
+      font-weight:700;background:var(--accent);color:var(--accent-k);cursor:pointer;white-space:nowrap}
+
+    /* ============ POSITION FORM ============ */
+    .palet-info{background:var(--sf2);border-radius:13px;padding:14px 16px;margin-bottom:20px}
+    .palet-info-row{display:flex;justify-content:space-between;padding:4px 0;gap:8px}
+    .palet-info-lbl{font-size:12px;color:var(--ink3);flex-shrink:0}
+    .palet-info-val{font-size:13px;font-weight:700;text-align:right;
+      word-break:break-all;font-family:'SF Mono','Fira Code',monospace;letter-spacing:-.01em}
+
+    .inp-label{font-size:14px;font-weight:700;display:block;margin-bottom:8px}
+    .inp-vitri{width:100%;border:1.5px solid var(--border2);border-radius:13px;
+      padding:14px 16px;font-size:20px;font-weight:760;background:var(--sf2);color:var(--ink);
+      outline:none;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+    .inp-vitri:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-s)}
+    .inp-hint{font-size:12px;color:var(--ink3);margin-bottom:22px}
+
+    .btn-row{display:flex;gap:10px}
+    .btn{flex:1;border:none;border-radius:13px;padding:14px;font-size:15px;
+      font-weight:760;cursor:pointer;transition:opacity .2s,transform .15s}
+    .btn:active{transform:scale(.97)}
+    .btn-sec{background:var(--sf3);color:var(--ink2)}
+    .btn-pri{background:var(--accent);color:var(--accent-k)}
+    .btn-pri:disabled{opacity:.5;pointer-events:none}
+
+    /* ============ SUCCESS OVERLAY ============ */
+    .success-ov{position:fixed;inset:0;background:var(--page);display:flex;
+      flex-direction:column;align-items:center;justify-content:center;z-index:999;
+      opacity:0;pointer-events:none;transition:opacity .3s}
+    .success-ov.show{opacity:1;pointer-events:auto}
+    .suc-icon{font-size:80px;margin-bottom:14px;animation:suc-pop .5s cubic-bezier(.34,1.45,.64,1)}
+    @keyframes suc-pop{from{transform:scale(.2);opacity:0}}
+    .suc-title{font-size:22px;font-weight:760;letter-spacing:-.03em;margin-bottom:6px}
+    .suc-sub{font-size:14px;color:var(--ink3)}
+
+    /* ============ TOAST ============ */
+    .toast{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom,0px));left:50%;
+      transform:translateX(-50%) translateY(70px);background:var(--ink);color:var(--page);
+      padding:12px 20px;border-radius:13px;font-size:14px;font-weight:700;
+      white-space:nowrap;z-index:1000;opacity:0;
+      transition:transform .35s cubic-bezier(.34,1.45,.64,1),opacity .35s;
+      max-width:calc(100vw - 32px);text-align:center}
+    .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+
+    /* ============ SPINNER ============ */
+    .sp{display:inline-block;width:17px;height:17px;border:2.5px solid rgba(255,255,255,.35);
+      border-top-color:#fff;border-radius:50%;animation:spin .65s linear infinite;
+      vertical-align:middle;margin-right:6px}
+    @keyframes spin{to{transform:rotate(360deg)}}
+  </style>
+</head>
+<body>
+
+<!-- =========== SCREEN: LOGIN =========== -->
+<div class="screen active" id="s-login">
+  <div class="pin-wrap">
+    <div class="pin-logo">📦</div>
+    <p class="pin-title">Đổi vị trí palet</p>
+    <p class="pin-sub">Nhập mã số 4 chữ số của bạn</p>
+
+    <div class="pin-row" id="pinRow">
+      <span class="pin-cell" style="--i:0"></span>
+      <span class="pin-cell" style="--i:1"></span>
+      <span class="pin-cell" style="--i:2"></span>
+      <span class="pin-cell" style="--i:3"></span>
+      <!-- Input thật — trong suốt, phủ toàn bộ -->
+      <input class="pin-real" id="pinInp" type="tel" inputmode="numeric"
+             autocomplete="off" maxlength="4" aria-label="Mã số 4 chữ số">
+    </div>
+    <p class="pin-msg" id="pinMsg">Nhập mã để đăng nhập</p>
+  </div>
+</div>
+
+<!-- =========== SCREEN: SCAN =========== -->
+<div class="screen" id="s-scan">
+  <!-- Badge nhân viên -->
+  <div class="badge">
+    <span class="badge-icon">👤</span>
+    <div>
+      <div class="badge-name" id="badgeName"></div>
+      <div class="badge-role">Nhân viên kho</div>
+    </div>
+    <div class="badge-out" onclick="dangXuat()">Đăng xuất</div>
+  </div>
+
+  <!-- Vùng scan QR -->
+  <div class="scan-box">
+    <div class="scan-hdr">
+      <div class="scan-hdr-title">📷 Quét mã QR palet</div>
+      <div class="scan-hdr-sub">Hướng camera vào nhãn QR trên palet</div>
+    </div>
+    <div id="qr-reader"></div>
+
+    <!-- Nhập thủ công nếu không quét được -->
+    <div class="scan-manual">
+      <div class="scan-manual-lbl">Hoặc nhập rowkey thủ công:</div>
+      <div class="scan-row">
+        <input class="inp-sm" id="inpManual" type="text"
+               placeholder="DHDGCA-0350-..." autocorrect="off" spellcheck="false">
+        <button class="btn-sm" onclick="xuLyText(document.getElementById('inpManual').value)">
+          Xác nhận
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =========== SCREEN: NHẬP VỊ TRÍ =========== -->
+<div class="screen" id="s-position">
+  <div class="card">
+    <p class="card-title">📍 Nhập vị trí mới</p>
+    <p class="card-sub">Palet vừa quét</p>
+
+    <!-- Hiện rowkey đã scan -->
+    <div class="palet-info" id="paletInfo"></div>
+
+    <label class="inp-label" for="inpViTri">Vị trí mới</label>
+    <input class="inp-vitri" id="inpViTri" type="text"
+           placeholder="VD: A1-01" autocomplete="off" autocapitalize="characters">
+    <div class="inp-hint">Nhập mã vị trí lưu kho (hàng-ô). Tự động viết hoa.</div>
+
+    <div class="btn-row">
+      <button class="btn btn-sec" onclick="quayLaiScan()">← Hủy</button>
+      <button class="btn btn-pri" id="btnXacNhan" onclick="xacNhanDoiViTri()">
+        Xác nhận
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- =========== SUCCESS OVERLAY =========== -->
+<div class="success-ov" id="sucOv">
+  <div class="suc-icon">✅</div>
+  <div class="suc-title">Đã gửi yêu cầu!</div>
+  <div class="suc-sub" id="sucSub"></div>
+</div>
+
+<!-- =========== TOAST =========== -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// CONFIG — thay bằng URL deploy GAS "Anyone, even anonymous"
+// (Xem hướng dẫn Bước 5 bên dưới)
+// ============================================================
+var GAS_URL = 'THAY_BANG_URL_GAS_DEPLOY_ANYONE';
+
+// Key lưu session vào localStorage
+var LS_KEY = 'dvt_session_v1';
+
+// State toàn cục
+var _sess    = null;   // { pin, tenNguoiDung }
+var _rowkey  = null;   // RowKey palet đang xử lý
+var _scanner = null;   // instance Html5QrcodeScanner
+
+// ============================================================
+// KHỞI ĐỘNG — kiểm tra session đã lưu
+// ============================================================
+(function init() {
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch(_) {}
+  if (saved && saved.tenNguoiDung) {
+    _sess = saved;
+    moScan();
+  } else {
+    moLogin();
+  }
+})();
+
+// ============================================================
+// UTILS chung
+// ============================================================
+function moScreen(id) {
+  document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+}
+
+var _toastT = null;
+function toast(msg) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  if (_toastT) clearTimeout(_toastT);
+  _toastT = setTimeout(function() { el.classList.remove('show'); }, 3000);
+}
+
+/** Escape HTML để tránh XSS khi render rowkey */
+function esc(s) {
+  return String(s || '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/**
+ * Gọi GAS qua POST.
+ * Dùng Content-Type: text/plain để tránh CORS preflight.
+ * GAS redirect → cần redirect: 'follow'.
+ */
+function gasCall(action, data) {
+  var payload = Object.assign({ action: action }, data || {});
+  return fetch(GAS_URL, {
+    method:   'POST',
+    redirect: 'follow',
+    headers:  { 'Content-Type': 'text/plain;charset=utf-8' },
+    body:     JSON.stringify(payload)
+  }).then(function(r) { return r.json(); });
+}
+
+// ============================================================
+// SCREEN: LOGIN (PIN 4 chữ số)
+// ============================================================
+var _pinVal  = '';
+var _pinPrev = '';
+
+function moLogin() {
+  _pinVal = _pinPrev = '';
+  moScreen('s-login');
+  resetPIN();
+  setTimeout(function() {
+    var inp = document.getElementById('pinInp');
+    if (inp) inp.focus();
+  }, 120);
+}
+
+function resetPIN() {
+  _pinVal = _pinPrev = '';
+  var inp = document.getElementById('pinInp');
+  if (inp) inp.value = '';
+  document.querySelectorAll('.pin-cell').forEach(function(c) {
+    c.innerHTML = '';
+    c.classList.remove('cur','has','ok','err');
+  });
+  setPinMsg('Nhập mã để đăng nhập', '');
+}
+
+function setPinMsg(text, cls) {
+  var el = document.getElementById('pinMsg');
+  el.textContent = text;
+  el.className = 'pin-msg' + (cls ? ' ' + cls : '');
+}
+
+function vePin() {
+  var v     = _pinVal;
+  var cells = document.querySelectorAll('.pin-cell');
+  var inp   = document.getElementById('pinInp');
+  cells.forEach(function(c, i) {
+    var ch = v[i] || '';
+    if (ch !== (_pinPrev[i] || '')) {
+      c.innerHTML = ch ? '<span>' + ch + '</span>' : '';
+    }
+    c.classList.toggle('has', !!ch);
+    c.classList.toggle('cur',
+      document.activeElement === inp && i === Math.min(v.length, 3)
+    );
+  });
+  _pinPrev = v;
+}
+
+(function setupPinInput() {
+  var inp = document.getElementById('pinInp');
+  if (!inp) return;
+  inp.addEventListener('input', function() {
+    inp.value = inp.value.replace(/\D/g,'').slice(0, 4);
+    _pinVal   = inp.value;
+    document.querySelectorAll('.pin-cell').forEach(function(c) {
+      c.classList.remove('ok','err');
+    });
+    vePin();
+    if (inp.value.length === 4) kiemTraPIN(inp.value);
+  });
+  inp.addEventListener('focus', vePin);
+  inp.addEventListener('blur',  vePin);
+  vePin();
+})();
+
+function kiemTraPIN(pin) {
+  var cells = document.querySelectorAll('.pin-cell');
+  setPinMsg('Đang kiểm tra...', '');
+
+  gasCall('xacNhanPin', { pin: pin })
+    .then(function(res) {
+      if (res.success) {
+        // Đúng PIN
+        cells.forEach(function(c) { c.classList.add('ok'); });
+        setPinMsg('Xin chào, ' + res.tenNguoiDung + '!', 'ok');
+        _sess = { pin: pin, tenNguoiDung: res.tenNguoiDung };
+        try { localStorage.setItem(LS_KEY, JSON.stringify(_sess)); } catch(_) {}
+        setTimeout(moScan, 800);
+      } else {
+        // Sai PIN
+        cells.forEach(function(c) { c.classList.add('err'); });
+        setPinMsg(res.message || 'Mã số không đúng.', 'err');
+        document.getElementById('pinRow').classList.add('pin-shake');
+        setTimeout(function() {
+          document.getElementById('pinRow').classList.remove('pin-shake');
+          cells.forEach(function(c) { c.classList.remove('err'); });
+          resetPIN();
+          setTimeout(function() {
+            var i = document.getElementById('pinInp');
+            if (i) i.focus();
+          }, 60);
+        }, 950);
+      }
+    })
+    .catch(function() {
+      setPinMsg('Lỗi kết nối. Thử lại.', 'err');
+      setTimeout(resetPIN, 1600);
+    });
+}
+
+function dangXuat() {
+  try { localStorage.removeItem(LS_KEY); } catch(_) {}
+  _sess = null;
+  dungScanner();
+  moLogin();
+}
+
+// ============================================================
+// SCREEN: SCAN (quét QR)
+// ============================================================
+function moScan() {
+  if (_sess) {
+    document.getElementById('badgeName').textContent = _sess.tenNguoiDung;
+  }
+  _rowkey = null;
+  document.getElementById('inpManual').value = '';
+  moScreen('s-scan');
+  khoiDongScanner();
+}
+
+function khoiDongScanner() {
+  // Dừng scanner cũ nếu còn
+  dungScanner();
+
+  _scanner = new Html5QrcodeScanner(
+    'qr-reader',
+    {
+      fps:                        10,
+      qrbox:                      { width: 230, height: 230 },
+      aspectRatio:                1.0,
+      showZoomSliderIfSupported:  true,
+      rememberLastUsedCamera:     true,
+    },
+    /* verbose= */ false
+  );
+  _scanner.render(onScanOK, function(){/* bỏ qua lỗi không tìm thấy QR */});
+}
+
+function dungScanner() {
+  if (_scanner) {
+    _scanner.clear().catch(function(){});
+    _scanner = null;
+  }
+}
+
+function onScanOK(text) {
+  // html5-qrcode tự dừng sau khi scan được 1 lần
+  xuLyText(text);
+}
+
+/**
+ * Nhận text (URL hoặc rowkey thẳng), tách lấy rowkey rồi chuyển màn hình.
+ * Nếu text là URL có ?rowkey=... → lấy param đó.
+ * Nếu không phải URL → dùng nguyên text làm rowkey.
+ */
+function xuLyText(text) {
+  if (!text || !text.trim()) {
+    toast('Chưa có dữ liệu để xử lý.');
+    return;
+  }
+  text = text.trim();
+  var rk = text;
+
+  // Thử parse URL để lấy ?rowkey=
+  try {
+    var url = new URL(text);
+    var fromParam = url.searchParams.get('rowkey');
+    if (fromParam) rk = fromParam.trim();
+  } catch(_) {
+    // Không phải URL hợp lệ → dùng text nguyên là rowkey
+  }
+
+  if (!rk) {
+    toast('Không tìm thấy rowkey trong mã QR.');
+    return;
+  }
+
+  _rowkey = rk;
+  dungScanner();
+  moPosition(rk);
+}
+
+// ============================================================
+// SCREEN: NHẬP VỊ TRÍ
+// ============================================================
+function moPosition(rowkey) {
+  // Hiện rowkey trong card thông tin
+  document.getElementById('paletInfo').innerHTML =
+    '<div class="palet-info-row">' +
+      '<span class="palet-info-lbl">RowKey</span>' +
+      '<span class="palet-info-val">' + esc(rowkey) + '</span>' +
+    '</div>';
+
+  // Reset form
+  document.getElementById('inpViTri').value = '';
+  var btn = document.getElementById('btnXacNhan');
+  btn.disabled  = false;
+  btn.innerHTML = 'Xác nhận';
+
+  moScreen('s-position');
+  setTimeout(function() {
+    document.getElementById('inpViTri').focus();
+  }, 320);
+}
+
+function quayLaiScan() {
+  _rowkey = null;
+  moScan();
+}
+
+function xacNhanDoiViTri() {
+  var viTriMoi = document.getElementById('inpViTri').value.trim().toUpperCase();
+
+  if (!viTriMoi) {
+    toast('Vui lòng nhập vị trí mới.');
+    document.getElementById('inpViTri').focus();
+    return;
+  }
+  if (!_rowkey) {
+    toast('Mất thông tin palet, vui lòng quét lại.');
+    moScan();
+    return;
+  }
+
+  var btn = document.getElementById('btnXacNhan');
+  btn.disabled  = true;
+  btn.innerHTML = '<span class="sp"></span>Đang gửi...';
+
+  gasCall('guiQueueViTri', {
+    rowkey:        _rowkey,
+    viTriMoi:      viTriMoi,
+    tenNguoiDung:  _sess ? _sess.tenNguoiDung : ''
+  })
+  .then(function(res) {
+    if (res.success) {
+      hienThanhCong(viTriMoi);
+    } else {
+      toast('Lỗi: ' + (res.message || 'Không xác định.'));
+      btn.disabled  = false;
+      btn.innerHTML = 'Xác nhận';
+    }
+  })
+  .catch(function() {
+    toast('Lỗi kết nối. Vui lòng thử lại.');
+    btn.disabled  = false;
+    btn.innerHTML = 'Xác nhận';
+  });
+}
+
+/** Hiện overlay thành công 2s rồi quay lại scan */
+function hienThanhCong(viTriMoi) {
+  document.getElementById('sucSub').textContent = 'Vị trí mới: ' + viTriMoi;
+  var ov = document.getElementById('sucOv');
+  ov.classList.add('show');
+  setTimeout(function() {
+    ov.classList.remove('show');
+    _rowkey = null;
+    moScan();
+  }, 2000);
+}
+</script>
+</body>
+</html>
