@@ -580,7 +580,7 @@ function xacNhanDoiViTri() {
   gasCall('guiQueueViTri', {
     rowkey:        _rowkey,
     viTriMoi:      viTriMoi,
-    tenNguoiDung:  _sess ? _sess.tenNguoiDung : ''
+        tenNguoiDung:  _sess ? (_sess.pin + '-' + _sess.tenNguoiDung) : ''
   })
   .then(function(res) {
     if (res.success) {
