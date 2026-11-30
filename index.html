@@ -279,6 +279,12 @@
 // ============================================================
 var GAS_URL = 'https://script.google.com/macros/s/AKfycbyQkDpEdKOdh6_WRxJROm_exIc62kZ-PoeUFc5GhvAEJrGqB3T1Bu-xD_ib3PrFjv_AsQ/exec';
 
+  // PIN map — cập nhật khớp với DANH_SACH_PIN trong NguoiDung.js
+var DANH_SACH_PIN = {
+  '2000': 'Tường Vy',
+  // '5678': 'Quốc Vương',
+};
+  
 // Key lưu session vào localStorage
 var LS_KEY = 'dvt_session_v1';
 
@@ -331,13 +337,18 @@ function esc(s) {
  * GAS redirect → cần redirect: 'follow'.
  */
 function gasCall(action, data) {
+  // mode: 'no-cors' → tránh CORS block, data VẪN được ghi vào GAS
+  // Nhược điểm: không đọc được response → assume success
   var payload = Object.assign({ action: action }, data || {});
   return fetch(GAS_URL, {
     method:   'POST',
+    mode:     'no-cors',
     redirect: 'follow',
     headers:  { 'Content-Type': 'text/plain;charset=utf-8' },
     body:     JSON.stringify(payload)
-  }).then(function(r) { return r.json(); });
+  }).then(function() {
+    return { success: true, message: 'Đã gửi.' };
+  });
 }
 
 // ============================================================
@@ -409,37 +420,25 @@ function vePin() {
 
 function kiemTraPIN(pin) {
   var cells = document.querySelectorAll('.pin-cell');
-  setPinMsg('Đang kiểm tra...', '');
-
-  gasCall('xacNhanPin', { pin: pin })
-    .then(function(res) {
-      if (res.success) {
-        // Đúng PIN
-        cells.forEach(function(c) { c.classList.add('ok'); });
-        setPinMsg('Xin chào, ' + res.tenNguoiDung + '!', 'ok');
-        _sess = { pin: pin, tenNguoiDung: res.tenNguoiDung };
-        try { localStorage.setItem(LS_KEY, JSON.stringify(_sess)); } catch(_) {}
-        setTimeout(moScan, 800);
-      } else {
-        // Sai PIN
-        cells.forEach(function(c) { c.classList.add('err'); });
-        setPinMsg(res.message || 'Mã số không đúng.', 'err');
-        document.getElementById('pinRow').classList.add('pin-shake');
-        setTimeout(function() {
-          document.getElementById('pinRow').classList.remove('pin-shake');
-          cells.forEach(function(c) { c.classList.remove('err'); });
-          resetPIN();
-          setTimeout(function() {
-            var i = document.getElementById('pinInp');
-            if (i) i.focus();
-          }, 60);
-        }, 950);
-      }
-    })
-    .catch(function() {
-      setPinMsg('Lỗi kết nối. Thử lại.', 'err');
-      setTimeout(resetPIN, 1600);
-    });
+  // Validate PIN tại client — không gọi server để tránh CORS
+  var ten = DANH_SACH_PIN[pin];
+  if (ten) {
+    cells.forEach(function(c) { c.classList.add('ok'); });
+    setPinMsg('Xin chào, ' + ten + '!', 'ok');
+    _sess = { pin: pin, tenNguoiDung: ten };
+    try { localStorage.setItem(LS_KEY, JSON.stringify(_sess)); } catch(_) {}
+    setTimeout(moScan, 800);
+  } else {
+    cells.forEach(function(c) { c.classList.add('err'); });
+    setPinMsg('Mã số không đúng.', 'err');
+    document.getElementById('pinRow').classList.add('pin-shake');
+    setTimeout(function() {
+      document.getElementById('pinRow').classList.remove('pin-shake');
+      cells.forEach(function(c) { c.classList.remove('err'); });
+      resetPIN();
+      setTimeout(function() { document.getElementById('pinInp').focus(); }, 60);
+    }, 950);
+  }
 }
 
 function dangXuat() {
